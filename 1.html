@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Disaster Monitoring Dashboard</title>
+
+<style>
+/* General Reset */
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', sans-serif; }
+body { background: linear-gradient(135deg,#0f2027,#203a43,#2c5364); color:#fff; overflow-x:hidden; }
+
+/* Moving Clouds */
+.clouds { position:fixed; top:0; left:0; width:100%; height:100%; overflow:hidden; z-index:-1; }
+.cloud { position:absolute; background:rgba(255,255,255,0.1); border-radius:50%; }
+.cloud1 { width:200px; height:80px; top:10%; left:-200px; animation:moveCloud 60s linear infinite; }
+.cloud2 { width:150px; height:60px; top:30%; left:-150px; animation:moveCloud 90s linear infinite; }
+.cloud3 { width:180px; height:70px; top:60%; left:-180px; animation:moveCloud 120s linear infinite; }
+@keyframes moveCloud { 0%{left:-200px;} 100%{left:120%;} }
+
+/* Header */
+header { text-align:center; padding:50px 20px; animation:fadeInDown 1s ease-in-out; }
+header h1 { font-size:3rem; margin-bottom:10px; background: linear-gradient(90deg,#ff4e50,#f9d423); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+header p { font-size:1.2rem; animation:fadeIn 2s ease-in-out; }
+
+/* Sections */
+section { padding:50px 20px; max-width:1200px; margin:auto; text-align:center; }
+h2 { font-size:2rem; margin-bottom:30px; position:relative; }
+h2::after { content:""; width:80px; height:4px; background:#ff4e50; display:block; margin:10px auto 0; border-radius:2px; }
+
+/* Simulator Section */
+.simulator-section button { background:#ff4e50; border:none; padding:15px 30px; border-radius:50px; cursor:pointer; font-size:1.2rem; transition:transform 0.3s, box-shadow 0.3s; }
+.simulator-section button:hover { transform:scale(1.1); box-shadow:0 0 20px #ff4e50; }
+.risk-container { margin-top:20px; }
+.risk-bar { width:100%; height:30px; background:rgba(255,255,255,0.2); border-radius:50px; overflow:hidden; margin-bottom:10px; }
+#riskFill { height:100%; width:0; background:linear-gradient(90deg,#ff4e50,#f9d423); display:flex; align-items:center; justify-content:center; font-weight:bold; border-radius:50px; transition: width 1s ease-in-out; animation:pulse 1.5s infinite; }
+
+/* Radar Chart */
+.radar-chart { position:relative; width:300px; height:300px; margin:auto; }
+.circle { position:absolute; border:1px dashed rgba(255,255,255,0.3); border-radius:50%; top:50%; left:50%; transform:translate(-50%,-50%); }
+.circle1 { width:300px; height:300px; }
+.circle2 { width:220px; height:220px; }
+.circle3 { width:140px; height:140px; }
+.axes { position:absolute; top:50%; left:50%; width:100%; height:100%; transform:translate(-50%,-50%); }
+.axis { position:absolute; text-align:center; font-size:0.8rem; color:#fff; }
+.axis1 { transform:translate(-50%, -150px); }
+.axis2 { transform:rotate(72deg) translate(-50%,-150px); }
+.axis3 { transform:rotate(144deg) translate(-50%,-150px); }
+.axis4 { transform:rotate(216deg) translate(-50%,-150px); }
+.axis5 { transform:rotate(288deg) translate(-50%,-150px); }
+.risk-area { position:absolute; top:50%; left:50%; width:0; height:0; background:rgba(255,78,80,0.4); clip-path:polygon(0% 0%); transform:translate(-50%,-50%); transition:clip-path 1s ease-in-out; }
+
+/* Historical Data */
+.stats-cards { display:flex; justify-content:space-around; flex-wrap:wrap; }
+.card { background: rgba(255,255,255,0.05); padding:20px; margin:10px; border-radius:15px; flex:1 1 250px; transition: transform 0.3s; }
+.card:hover { transform:scale(1.05); }
+.bar { width:100%; height:20px; background:rgba(255,255,255,0.2); border-radius:10px; margin:10px 0; }
+.fill { height:100%; background:linear-gradient(90deg,#ff4e50,#f9d423); border-radius:10px; }
+
+/* Tips Section */
+.tips-cards { display:flex; flex-wrap:wrap; justify-content:center; gap:20px; }
+.tip-card { background: rgba(255,255,255,0.05); padding:20px; border-radius:15px; width:250px; transition: transform 0.3s, box-shadow 0.3s; position:relative; overflow:hidden; }
+.tip-card:hover { transform:translateY(-10px); box-shadow:0 10px 20px rgba(0,0,0,0.5); }
+.tip-card h3 { margin:10px 0; font-size:1.2rem; color:#ff4e50; }
+.tip-card p { font-size:0.9rem; color:#fff; line-height:1.4; }
+.tip-step { position:absolute; top:-15px; left:-15px; background:#ff4e50; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:1.2rem; box-shadow:0 4px 10px rgba(0,0,0,0.3); }
+
+/* Alert Box */
+#alertBox { position:fixed; top:20px; right:20px; background:#ff4e50; padding:15px 25px; border-radius:10px; box-shadow:0 0 20px #ff4e50; opacity:0; transition:opacity 0.5s; }
+
+/* Footer */
+footer { text-align:center; padding:20px; background:rgba(0,0,0,0.3); margin-top:50px; }
+
+/* Animations */
+@keyframes fadeInDown {0%{opacity:0;transform:translateY(-50px);}100%{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn {0%{opacity:0;}100%{opacity:1;}}
+@keyframes pulse {0%{box-shadow:0 0 0 rgba(255,78,80,0.7);}50%{box-shadow:0 0 20px rgba(255,78,80,0.7);}100%{box-shadow:0 0 0 rgba(255,78,80,0.7);}}
+</style>
+</head>
+
+<body>
+
+<div class="clouds">
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+  <div class="cloud cloud3"></div>
+</div>
+
+<header>
+  <h1>🌪 AI Disaster Monitoring Dashboard</h1>
+  <p>Real-time AI prediction of disaster risks</p>
+</header>
+
+<section class="simulator-section">
+  <h2>Disaster Risk Simulator</h2>
+  <button id="predictBtn">Predict Disaster Risk</button>
+  <div id="aiStatus">AI Status: <span>Idle</span></div>
+  <div class="risk-container">
+    <div class="risk-bar"><div id="riskFill">0%</div></div>
+    <div id="riskMessage">No prediction yet.</div>
+  </div>
+</section>
+
+<section class="radar-section">
+  <h2>Disaster Risk Radar</h2>
+  <div class="radar-chart">
+    <div class="circle circle1"></div>
+    <div class="circle circle2"></div>
+    <div class="circle circle3"></div>
+    <div class="axes">
+      <div class="axis axis1">Earthquake</div>
+      <div class="axis axis2">Flood</div>
+      <div class="axis axis3">Storm</div>
+      <div class="axis axis4">Wildfire</div>
+      <div class="axis axis5">Tsunami</div>
+    </div>
+    <div class="risk-area" id="riskArea"></div>
+  </div>
+</section>
+
+<section class="history-section">
+  <h2>Historical Disaster Data</h2>
+  <div class="stats-cards">
+    <div class="card"><h3>Earthquake</h3><div class="bar"><div class="fill" style="width:70%"></div></div><span>70% occurrence</span></div>
+    <div class="card"><h3>Flood</h3><div class="bar"><div class="fill" style="width:50%"></div></div><span>50% occurrence</span></div>
+    <div class="card"><h3>Storm</h3><div class="bar"><div class="fill" style="width:85%"></div></div><span>85% occurrence</span></div>
+  </div>
+</section>
+
+<section class="tips-section">
+  <h2>Safety Tips & Steps</h2>
+  <div class="tips-cards">
+    <div class="tip-card"><div class="tip-step">1</div><h3>Prepare Emergency Kit</h3><p>Include food, water, first-aid, flashlight, and important documents.</p></div>
+    <div class="tip-card"><div class="tip-step">2</div><h3>Stay Informed</h3><p>Monitor alerts from local authorities and weather apps regularly.</p></div>
+    <div class="tip-card"><div class="tip-step">3</div><h3>Have Evacuation Plan</h3><p>Know the nearest shelters and safe routes in advance.</p></div>
+    <div class="tip-card"><div class="tip-step">4</div><h3>Secure Your Home</h3><p>Reinforce windows, doors, and remove loose objects outside.</p></div>
+    <div class="tip-card"><div class="tip-step">5</div><h3>Practice Drills</h3><p>Run regular family drills for earthquakes, floods, or storms.</p></div>
+  </div>
+</section>
+
+<div id="alertBox"></div>
+
+<footer>
+  <p>© 2025 AI Disaster Dashboard | Made with ❤</p>
+</footer>
+
+<script>
+const predictBtn = document.getElementById('predictBtn');
+const aiStatus = document.getElementById('aiStatus').querySelector('span');
+const riskFill = document.getElementById('riskFill');
+const riskMessage = document.getElementById('riskMessage');
+const riskArea = document.getElementById('riskArea');
+const alertBox = document.getElementById('alertBox');
+
+predictBtn.addEventListener('click', () => {
+    aiStatus.textContent = 'Predicting...';
+    riskMessage.textContent = 'Analyzing data...';
+    riskFill.style.width = '0%';
+
+    setTimeout(() => {
+        const risk = Math.floor(Math.random() * 101);
+        riskFill.style.width = risk + '%';
+        riskFill.textContent = risk + '%';
+        aiStatus.textContent = 'Prediction Complete';
+
+        if(risk < 30) riskMessage.textContent = 'Low Risk ✅';
+        else if(risk < 70) riskMessage.textContent = 'Moderate Risk ⚠';
+        else {
+            riskMessage.textContent = 'High Risk 🔥';
+            showAlert('⚠ High Disaster Risk Detected!');
+        }
+
+        // Update Radar Graph
+        const angleStep = 360 / 5;
+        let points = [];
+        for(let i=0;i<5;i++){
+            let rad = (angleStep*i - 90) * (Math.PI/180);
+            let radius = (risk/100)*100; 
+            let x = 50 + radius*Math.cos(rad)/2;
+            let y = 50 + radius*Math.sin(rad)/2;
+            points.push(`${x}% ${y}%`);
+        }
+        riskArea.style.clipPath = `polygon(${points.join(',')})`;
+
+    },1500);
+});
+
+function showAlert(message){
+    alertBox.textContent = message;
+    alertBox.style.opacity = 1;
+    setTimeout(()=>{alertBox.style.opacity = 0;},3000);
+}
+</script>
+
+</body>
+</html>
